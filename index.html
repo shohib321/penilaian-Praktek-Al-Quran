@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome 6 (free) untuk ikon lebih cantik -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <title>Praktek Qur'an • Guru</title>
+  <style>
+    /* sedikit kustom untuk card hover & modal */
+    .card-hover {
+      transition: all 0.2s ease;
+    }
+    .card-hover:active {
+      transform: scale(0.99);
+    }
+    iframe {
+      border: none;
+      background: #f1f5f9;
+    }
+    /* badge statistik */
+    .stat-badge {
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 p-3 md:p-5 font-sans antialiased">
+
+  <!-- Header lebih segar dengan gradien + statistik ringkas -->
+  <div class="max-w-5xl mx-auto">
+    <div class="bg-gradient-to-r from-emerald-700 to-teal-700 text-white rounded-2xl shadow-lg p-5 mb-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-bold flex items-center gap-2">
+            <i class="fas fa-quran text-3xl"></i> 
+            <span>Praktek Al-Qur'an</span>
+          </h1>
+          <p class="text-emerald-100 text-sm mt-1">kelola nilai & pantau video siswa</p>
+        </div>
+        <!-- stat total siswa + pengumpul -->
+        <div class="bg-white/20 backdrop-blur rounded-xl px-4 py-2 text-right">
+          <div class="text-2xl font-semibold" id="totalSiswaCount">0</div>
+          <div class="text-xs uppercase tracking-wider opacity-90">Total siswa</div>
+        </div>
+      </div>
+
+      <!-- statistik per kelas (mini) dan pengumpul -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4" id="kelasStatsContainer">
+        <!-- akan diisi js: badge perkelas + jumlah upload -->
+      </div>
+    </div>
+
+    <!-- filter kelas + jumlah siswa tampil -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+      <div class="relative w-full sm:w-64">
+        <i class="fas fa-filter absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+        <select id="filterKelas" class="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-200 bg-white shadow-sm appearance-none focus:ring-2 focus:ring-emerald-300 focus:outline-none text-slate-700">
+          <option value="">Semua Kelas</option>
+        </select>
+      </div>
+      <div class="text-sm bg-white px-4 py-2 rounded-full shadow-sm text-slate-600 font-medium">
+        <i class="far fa-eye mr-1"></i> <span id="siswaTampil">0</span> siswa ditampilkan
+      </div>
+    </div>
+
+    <!-- GRID CARD SISWA -->
+    <div id="list" class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mb-10"></div>
+
+    <!-- pesan jika tidak ada data -->
+    <div id="emptyMessage" class="text-center py-10 hidden">
+      <i class="far fa-frown text-5xl text-slate-300 mb-3"></i>
+      <p class="text-slate-500">Tidak ada siswa di kelas ini</p>
+    </div>
+  </div>
+
+  <!-- MODAL NILAI (lebih elegan) -->
+  <div id="modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-all">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-4 text-white">
+        <h2 id="modalNama" class="font-bold text-lg truncate">Ahmad - 7A</h2>
+        <p class="text-emerald-100 text-sm mt-0.5"><i class="far fa-edit mr-1"></i>Input nilai praktik</p>
+      </div>
+      <div class="p-5">
+        <div class="space-y-4">
+          <div>
+            <label class="text-xs font-medium text-slate-500 uppercase tracking-wider flex items-center gap-1 mb-1"><i class="fas fa-spell-check text-emerald-600"></i> Kelancaran</label>
+            <input type="number" id="kelancaran" placeholder="0-100" min="0" max="100" class="w-full border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-emerald-300 focus:outline-none transition"/>
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-500 uppercase tracking-wider flex items-center gap-1 mb-1"><i class="fas fa-microphone-alt text-emerald-600"></i> Makhrajul Huruf</label>
+            <input type="number" id="makhraj" placeholder="0-100" min="0" max="100" class="w-full border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-emerald-300 focus:outline-none"/>
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-500 uppercase tracking-wider flex items-center gap-1 mb-1"><i class="fas fa-book-open text-emerald-600"></i> Tajwid</label>
+            <input type="number" id="tajwid" placeholder="0-100" min="0" max="100" class="w-full border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-emerald-300 focus:outline-none"/>
+          </div>
+        </div>
+
+        <div class="flex gap-3 mt-6">
+          <button id="btnSimpan" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2"><i class="fas fa-save"></i> Simpan</button>
+          <button onclick="tutupModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium py-3 rounded-xl transition flex items-center justify-center gap-2"><i class="fas fa-times"></i> Batal</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BACKEND_URL = "https://script.google.com/macros/s/AKfycbz0oxf6UycVjKk4MkODG48ZVKjiOOSB_2_bTkMlLfRRllu4mKbT8KcLwTPHCQ75xC6taw/exec";
+
+    let dataSiswa = [];
+    let dataNilai = {};
+    let current = {};
+
+    // elemen
+    const filterKelas = document.getElementById('filterKelas');
+    const listDiv = document.getElementById('list');
+    const emptyMessage = document.getElementById('emptyMessage');
+    const modal = document.getElementById('modal');
+    const modalNama = document.getElementById('modalNama');
+    const kelancaran = document.getElementById('kelancaran');
+    const makhraj = document.getElementById('makhraj');
+    const tajwid = document.getElementById('tajwid');
+    const btnSimpan = document.getElementById('btnSimpan');
+    const totalSiswaSpan = document.getElementById('totalSiswaCount');
+    const siswaTampilSpan = document.getElementById('siswaTampil');
+    const kelasStatsContainer = document.getElementById('kelasStatsContainer');
+
+    async function loadData() {
+      try {
+        const res = await fetch(BACKEND_URL);
+        const json = await res.json();
+        dataSiswa = json.data || [];
+        dataNilai = json.nilai || {};
+        renderSemua();
+      } catch (e) {
+        alert('Gagal memuat data, periksa koneksi');
+      }
+    }
+    loadData();
+
+    function renderSemua() {
+      renderKelasOptions();
+      renderKelasStats();     // jumlah siswa per kelas & jumlah sudah upload video
+      renderCard();
+    }
+
+    function renderKelasOptions() {
+      const kelasSet = [...new Set(dataSiswa.map(d => d.kelas).filter(Boolean))];
+      filterKelas.innerHTML = '<option value="">Semua Kelas</option>' +
+        kelasSet.map(k => `<option value="${k}">${k}</option>`).join('');
+    }
+
+    // STATISTIK per kelas (jumlah siswa & jumlah yang sudah upload video)
+    function renderKelasStats() {
+      if (!dataSiswa.length) {
+        kelasStatsContainer.innerHTML = '<div class="col-span-4 text-sm text-white/70">Tidak ada data</div>';
+        totalSiswaSpan.innerText = '0';
+        return;
+      }
+
+      const kelasSemua = dataSiswa.map(d => d.kelas).filter(Boolean);
+      const uniqueKelas = [...new Set(kelasSemua)].sort();
+
+      // total semua siswa
+      totalSiswaSpan.innerText = dataSiswa.length;
+
+      let htmlStats = '';
+      uniqueKelas.slice(0, 4).forEach(kelas => { // maks 4 agar tidak padat
+        const siswaKelas = dataSiswa.filter(d => d.kelas === kelas);
+        const total = siswaKelas.length;
+        const sudahUpload = siswaKelas.filter(d => d.video && d.video.trim() !== '' && getID(d.video)).length;
+
+        htmlStats += `
+          <div class="bg-white/10 rounded-xl px-2 py-1.5 text-center backdrop-blur-sm">
+            <div class="font-semibold text-sm truncate">${kelas}</div>
+            <div class="text-xs flex items-center justify-center gap-1">
+              <span><i class="fas fa-users text-[10px]"></i> ${total}</span>
+              <span class="mx-0.5">•</span>
+              <span class="text-emerald-200"><i class="fas fa-video text-[10px]"></i> ${sudahUpload}</span>
+            </div>
+          </div>
+        `;
+      });
+
+      if (uniqueKelas.length > 4) {
+        htmlStats += `<div class="bg-white/10 rounded-xl px-2 py-1.5 flex items-center justify-center text-xs">+${uniqueKelas.length-4} kelas</div>`;
+      }
+      kelasStatsContainer.innerHTML = htmlStats;
+    }
+
+    // HITUNG jumlah siswa yang sudah upload video (untuk filter tampilan)
+    function hitungPengumpulVideo(daftarSiswa) {
+      return daftarSiswa.filter(d => d.video && d.video.trim() !== '' && getID(d.video)).length;
+    }
+
+    function renderCard() {
+      const filter = filterKelas.value;
+      let filtered = dataSiswa.filter(d => !filter || d.kelas === filter);
+
+      // update jumlah tampil
+      siswaTampilSpan.innerText = filtered.length;
+
+      if (filtered.length === 0) {
+        listDiv.innerHTML = '';
+        emptyMessage.classList.remove('hidden');
+        return;
+      } else {
+        emptyMessage.classList.add('hidden');
+      }
+
+      // hitung jumlah siswa di filter ini yang sudah upload video
+      const pengumpulFilter = hitungPengumpulVideo(filtered);
+
+      // tambahkan badge ringkas di atas grid (opsional)
+      const infoBadge = document.createElement('div');
+      // kita bisa tampilkan di dalam grid melalui teks kecil, atau kita tambah di sini
+      // lebih baik sisipkan info di dalam card masing-masing ada tombol lihat video
+
+      listDiv.innerHTML = filtered.map(d => {
+        const nilai = dataNilai[d.nama] || {};
+        const total = nilai.total ?? (nilai.kelancaran && nilai.makhraj && nilai.tajwid ? 
+          (Number(nilai.kelancaran) + Number(nilai.makhraj) + Number(nilai.tajwid)) : '-');
+
+        const vidId = getID(d.video);
+        const previewUrl = vidId ? `https://drive.google.com/file/d/${vidId}/preview` : "";
+        const hasVideo = !!vidId;
+
+        // nilai komponen untuk tampil
+        const kel = nilai.kelancaran !== undefined ? nilai.kelancaran : '-';
+        const mkh = nilai.makhraj !== undefined ? nilai.makhraj : '-';
+        const tjw = nilai.tajwid !== undefined ? nilai.tajwid : '-';
+
+        return `
+        <div class="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden card-hover">
+          <div class="p-4 pb-2">
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="font-bold text-slate-800 text-lg">${d.nama}</h3>
+                <span class="inline-block bg-emerald-50 text-emerald-700 text-xs rounded-full px-3 py-0.5 mt-0.5 font-medium"><i class="far fa-building mr-1"></i>${d.kelas}</span>
+              </div>
+              <!-- badge status video -->
+              ${hasVideo ? 
+                '<span class="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full flex items-center gap-1"><i class="fas fa-check-circle"></i> video</span>' : 
+                '<span class="bg-slate-100 text-slate-500 text-xs px-2 py-1 rounded-full flex items-center gap-1"><i class="fas fa-times-circle"></i> blm video</span>'}
+            </div>
+
+            <!-- nilai preview mini -->
+            <div class="grid grid-cols-3 gap-1 mt-3 text-center text-xs">
+              <div class="bg-slate-50 p-1 rounded"><span class="text-slate-500">Kelancaran</span><br/><span class="font-bold text-emerald-700">${kel}</span></div>
+              <div class="bg-slate-50 p-1 rounded"><span class="text-slate-500">Makhraj</span><br/><span class="font-bold text-emerald-700">${mkh}</span></div>
+              <div class="bg-slate-50 p-1 rounded"><span class="text-slate-500">Tajwid</span><br/><span class="font-bold text-emerald-700">${tjw}</span></div>
+            </div>
+            <div class="text-right mt-1 text-sm font-medium text-slate-600">Total: <span class="text-lg text-emerald-600">${total}</span></div>
+          </div>
+
+          <!-- area video preview + tombol lihat video terpisah -->
+          <div class="px-4">
+            ${hasVideo ? `
+              <div class="relative rounded-xl overflow-hidden bg-slate-200 aspect-video flex items-center justify-center border">
+                <iframe class="absolute inset-0 w-full h-full" src="${previewUrl}" allow="autoplay" loading="lazy"></iframe>
+              </div>
+            ` : `
+              <div class="bg-slate-100 rounded-xl py-4 text-center text-slate-400 text-sm flex flex-col items-center gap-1 border border-dashed">
+                <i class="fas fa-video-slash text-xl"></i>
+                <span>Video belum diupload</span>
+              </div>
+            `}
+          </div>
+
+          <!-- tombol aksi dalam 2 baris (mobile friendly) -->
+          <div class="p-4 pt-3 flex flex-col gap-2">
+            <!-- Tombol Lihat Video (full width jika ada video) & Penilaian Wali -->
+            <div class="grid grid-cols-2 gap-2">
+              ${hasVideo ? 
+                `<a href="${d.video}" target="_blank" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-medium py-2 rounded-xl flex items-center justify-center gap-1 transition"><i class="fas fa-external-link-alt"></i> Lihat Video</a>` : 
+                `<button disabled class="bg-slate-100 text-slate-400 text-sm py-2 rounded-xl flex items-center justify-center gap-1 cursor-not-allowed"><i class="fas fa-video-slash"></i> Video</button>`}
+              
+              <a href="${d.wali}" target="_blank" class="bg-blue-50 hover:bg-blue-100 text-blue-700 text-sm font-medium py-2 rounded-xl flex items-center justify-center gap-1 transition"><i class="fas fa-clipboard-list"></i> Wali</a>
+            </div>
+
+            <!-- Tombol Beri Nilai (lebar penuh) -->
+            <button onclick="bukaModal('${d.nama}','${d.kelas}')" 
+              class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+              <i class="fas fa-star"></i> 
+              <span>Beri / Edit Nilai</span>
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // helper extract google drive file id
+    function getID(url) {
+      if (!url || typeof url !== 'string') return "";
+      const openId = url.match(/[?&]id=([^&]+)/);
+      if (openId) return openId[1];
+      const fileD = url.match(/\/d\/([^/]+)/);
+      if (fileD) return fileD[1];
+      return "";
+    }
+
+    // modal functions
+    window.bukaModal = function(nama, kelas) {
+      current = { nama, kelas };
+      modalNama.innerText = `${nama}  •  ${kelas}`;
+      const n = dataNilai[nama] || {};
+      kelancaran.value = n.kelancaran || '';
+      makhraj.value = n.makhraj || '';
+      tajwid.value = n.tajwid || '';
+      modal.classList.remove('hidden');
+    }
+
+    window.tutupModal = function() {
+      modal.classList.add('hidden');
+    }
+
+    btnSimpan.onclick = async () => {
+      const payload = {
+        nama: current.nama,
+        kelas: current.kelas,
+        kelancaran: kelancaran.value || 0,
+        makhraj: makhraj.value || 0,
+        tajwid: tajwid.value || 0
+      };
+      try {
+        await fetch(BACKEND_URL, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        alert('✅ Nilai berhasil disimpan!');
+        tutupModal();
+        loadData(); // refresh
+      } catch (e) {
+        alert('Gagal menyimpan, coba lagi');
+      }
+    };
+
+    // event change filter
+    filterKelas.addEventListener('change', () => {
+      renderCard();
+    });
+
+    // tutup modal jika klik background
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) tutupModal();
+    });
+  </script>
+</body>
+</html>
